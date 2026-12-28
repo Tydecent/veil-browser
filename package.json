@@ -9,7 +9,8 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main/main.js && node --check src/main/config.js && node --check src/main/fingerprint.js && node --check src/main/network.js && node --check src/main/vault.js && node --check src/preload/ui-preload.js && node --check src/renderer/app.js"
+    "check": "node --check src/main/main.js && node --check src/main/config.js && node --check src/main/fingerprint.js && node --check src/main/network.js && node --check src/main/vault.js && node --check src/preload/ui-preload.js && node --check src/renderer/app.js",
+    "test": "node --test tests/network.test.js"
   },
   "dependencies": {
     "@leichtgewicht/ip-codec": "^2.0.5",
