@@ -1,12 +1,16 @@
 # Veil 隐迹浏览器
 
-Veil 是面向 Ubuntu / Linux 的桌面浏览器。它让网页读取选定的「影子身份」，并通过内置代理管理网页的 DNS 与上游连接。默认身份为 **macOS · 美国纽约 · en-US**，时区偏移随纽约夏令时变化。
+Veil 是面向 Windows x64 和 Ubuntu / Linux 的桌面浏览器。它让网页读取选定的「影子身份」，并通过内置代理管理网页的 DNS 与上游连接。默认身份为 **macOS · 美国纽约 · en-US**，时区偏移随纽约夏令时变化。
 
 - **指纹伪装**覆盖时区、语言、Intl 区域、字体检测、WebRTC、平台标识和部分硬件信号。
 - **网络防护**支持智能、严格和系统 DNS 模式，可选 SOCKS5 或 HTTP 上游代理。
 - **本机数据管理**支持加密浏览历史、Cookie 编辑和按类型清理。新标签页展示当前身份、网络状态、最近访问和环境检测估算分。
 
-## 安装与启动
+## Windows 安装与启动
+
+运行 `Veil-Browser-<版本>-Setup-x64.exe` 安装到当前用户，或完整解压 Windows ZIP 后打开 `Veil.exe`。默认数据目录为 `%APPDATA%\veil-browser`，卸载时保留。构建和签名步骤见[开发指南](docs/DEVELOPMENT.md#构建-windows-x64)。
+
+## Linux 安装与启动
 
 在 `.deb` 所在目录运行以下命令。软件包面向 Ubuntu / Debian 系的 Linux x86-64 桌面。
 

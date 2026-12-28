@@ -2,10 +2,38 @@
 
 [返回使用指南](../README.md) · [隐私与网络说明](PRIVACY.md)
 
-## 准备环境
+## 构建 Windows x64
+
+在 Windows x64 安装 Node.js 24 和 npm 后，从仓库根目录运行以下 PowerShell 命令。首次构建需要联网下载 Electron 和 NSIS 工具。
+
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd run build:win
+```
+
+用 `npm.cmd start` 从源码启动。测试时可先设置 `$env:VEIL_USER_DATA = Join-Path $env:TEMP ([guid]::NewGuid().ToString())`，避免写入日常配置。关闭测试窗口后在当前终端运行 `Remove-Item Env:VEIL_USER_DATA` 恢复默认目录。
+
+- `dist/Veil-Browser-<版本>-Setup-x64.exe` 为当前用户安装，允许选择目录，提供桌面和开始菜单快捷方式。卸载保留个人数据。
+- `dist/Veil-Browser-<版本>-win-x64.zip` 需要完整解压后运行 `Veil.exe`。两个版本默认共用 `%APPDATA%\veil-browser`。
+- `electron-builder.yml` 配置应用标识、图标、ASAR 和安装选项。更新版本时修改 package.json 并同步 package-lock.json。构建命令不会上传产物。
+
+### 签名发布
+
+普通构建在没有证书时仍会生成未签名文件。发布时通过受保护的环境变量 `WIN_CSC_LINK` 指定代码签名证书 PFX 的绝对路径，通过 `WIN_CSC_KEY_PASSWORD` 注入密码。不要将证书或密码放入仓库。执行 `npm.cmd run build:win:signed`，签名失败会中止构建。使用全新的输出目录或工作副本，避免混入以前的未签名文件。检查下列两项的 Status 均为 Valid，并核对签名者。
+
+```powershell
+Get-AuthenticodeSignature -FilePath .\dist\win-unpacked\Veil.exe, .\dist\*-Setup-x64.exe
+```
+
+### Windows 回归检查
+
+`npm.cmd test` 通过本地服务检查系统解析、严格 DoH 失败处理和 HTTP、SOCKS5 上游域名传递。在干净的 Windows 测试账户中运行安装程序，确认自定义目录、快捷方式和卸载。按下文的本地身份探针步骤测试两组配置，并用同一测试目录重启核对历史与 Cookie 清理。
+
+## 准备 Linux 环境
 
 - Linux x86-64 桌面，或能启动 Chromium 沙箱的图形测试环境。
-- Node.js 和 npm。`npm install` 会安装 `dns-packet` 和 `@leichtgewicht/ip-codec`。当前工作区以 `package.json` 的版本范围解析依赖。
+- Node.js 和 npm。`npm install` 会安装 `dns-packet` 和 `@leichtgewicht/ip-codec`。推荐使用 `npm ci` 按锁文件安装依赖。
 - 一份解压后的 Electron 45.x Linux x64 官方发行目录，内含可执行文件 `electron`、共享库和 `resources/`。 [Electron 官方发行页](https://github.com/electron/electron/releases)
 - 构建 `.deb` 还需要 Bash、`mktemp`、`dpkg-deb` 及常用文件工具。本地身份探针使用 Python 3。
 
@@ -60,7 +88,7 @@ dpkg-deb -f "$veil_deb" Package Version Architecture
 dpkg-deb -c "$veil_deb"
 ```
 
-检查包内的 `/usr/bin/veil-browser`、`/usr/share/applications/veil-browser.desktop`、两种应用布局之一和 `/usr/share/doc/veil-browser/` 下的文档。发布新版本时，同时检查 `package.json` 的版本和 `src/main/main.js` 中界面使用的 `APP_VERSION`。安装与卸载命令见[使用指南](../README.md)。
+检查包内的 `/usr/bin/veil-browser`、`/usr/share/applications/veil-browser.desktop`、两种应用布局之一和 `/usr/share/doc/veil-browser/` 下的文档。发布新版本时，更新 `package.json` 和锁文件中的版本，界面通过 Electron 读取应用版本。安装与卸载命令见[使用指南](../README.md)。
 
 ## 代码结构
 
