@@ -87,6 +87,8 @@ done
 
 # ---- Docs ----
 cp "$ROOT/README.md" "$STAGE/usr/share/doc/$PKG/README.md"
+mkdir -p "$STAGE/usr/share/doc/$PKG/docs"
+cp "$ROOT/docs/DEVELOPMENT.md" "$ROOT/docs/PRIVACY.md" "$STAGE/usr/share/doc/$PKG/docs/"
 cat > "$STAGE/usr/share/doc/$PKG/copyright" <<'COPY'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: veil-browser
