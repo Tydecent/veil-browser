@@ -1,0 +1,24 @@
+appId: org.veilbrowser.desktop
+productName: Veil Browser
+asar: true
+files:
+  - src/**/*
+  - LICENSE
+win:
+  executableName: Veil
+  icon: src/assets/icons/veil-256.png
+  target:
+    - nsis
+    - zip
+  artifactName: Veil-Browser-${version}-win-${arch}.${ext}
+nsis:
+  artifactName: Veil-Browser-${version}-Setup-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Veil Browser
+  runAfterFinish: false
+  deleteAppDataOnUninstall: false
