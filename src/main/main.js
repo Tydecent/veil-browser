@@ -17,7 +17,7 @@ const { NetworkController } = require('./network');
 const { HistoryVault, hostOf } = require('./vault');
 
 const APP_NAME = 'Veil 隐迹浏览器';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = app.getVersion();
 const CHROME_HEIGHT = 92;
 const PANEL_WIDTH = 432;
 const UI_FILE = path.join(__dirname, '..', 'renderer', 'index.html');
@@ -39,6 +39,7 @@ const IS_DEV = (() => {
 })();
 
 app.setName('Veil Browser');
+if (process.platform === 'win32') app.setAppUserModelId('org.veilbrowser.desktop');
 if (process.platform === 'linux') {
   try { app.setDesktopName('veil-browser.desktop'); } catch (_) {}
 }
