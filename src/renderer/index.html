@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Veil 隐迹浏览器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ===================== BROWSER CHROME ===================== -->
+  <header class="chrome" id="chrome">
+    <div class="tabbar">
+      <div class="brand" title="Veil 隐迹浏览器">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <path d="M16 3.2 26.4 7v8.2c0 6.4-4.2 11.3-10.4 13.6C9.8 26.5 5.6 21.6 5.6 15.2V7L16 3.2Z" fill="url(#bgm)" fill-opacity=".22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M11.2 15.7c1.4-2.2 3.1-3.3 4.8-3.3s3.4 1.1 4.8 3.3c-1.4 2.2-3.1 3.3-4.8 3.3s-3.4-1.1-4.8-3.3Z" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="16" cy="15.7" r="1.65" fill="currentColor"/>
+            <path d="M8.7 22.3 23.3 7.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <defs><linearGradient id="bgm" x1="6" y1="4" x2="26" y2="28"><stop stop-color="#6EF3C5"/><stop offset="1" stop-color="#9B8CFF"/></linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-word">VEIL</span>
+      </div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="标签页"></div>
+      <button class="new-tab-btn" id="new-tab-btn" title="新建标签页 (Ctrl+T)" aria-label="新建标签页">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <div class="tabbar-spacer"></div>
+      <div class="tabbar-status" id="tabbar-status" title="当前防护状态">
+        <span class="status-pulse"></span><span id="tabbar-status-text">影子防护运行中</span>
+      </div>
+      <div class="window-controls">
+        <button id="win-min" class="win-btn" title="最小化" aria-label="最小化">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="win-max" class="win-btn" title="最大化" aria-label="最大化">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+        <button id="win-close" class="win-btn close" title="关闭" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="nav-buttons">
+        <button id="btn-back" class="icon-btn" title="后退 (Alt+←)" aria-label="后退" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button id="btn-forward" class="icon-btn" title="前进 (Alt+→)" aria-label="前进" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button id="btn-reload" class="icon-btn" title="刷新 (Ctrl+R)" aria-label="刷新">
+          <svg id="icon-reload" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+          <svg id="icon-stop" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <button id="btn-home" class="icon-btn" title="新标签页" aria-label="新标签页">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4l8 7.2"/><path d="M6.2 9.8V19h11.6V9.8"/><path d="M10 19v-4.6h4V19"/></svg>
+        </button>
+      </div>
+
+      <form class="omnibox" id="omnibox" autocomplete="off">
+        <span class="omni-leading" id="omni-leading" aria-hidden="true"></span>
+        <input id="address-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="搜索或输入网址" aria-label="地址栏">
+        <span class="omni-badge" id="omni-badge"></span>
+      </form>
+
+      <div class="toolbar-actions">
+        <button class="shield-btn" id="btn-shield" title="打开隐私控制台 (Ctrl+B)">
+          <span class="shield-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 19 5.7v5.5c0 4.5-2.8 7.8-7 9.5-4.2-1.7-7-5-7-9.5V5.7L12 3Z"/><path d="m8.8 11.8 2.2 2.2 4.2-4.4" stroke-linecap="round"/></svg>
+          </span>
+          <span class="shield-text">防护运行中</span>
+          <span class="shield-count" id="shield-count">7</span>
+        </button>
+        <button class="icon-btn" id="btn-panel-toggle" title="隐私控制台 (Ctrl+B)" aria-label="隐私控制台">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="loading-bar" id="loading-bar"><i></i></div>
+  </header>
+
+  <main class="chrome-canvas" aria-hidden="true"></main>
+
+  <!-- ===================== PRIVACY PANEL ===================== -->
+  <aside class="panel" id="panel" aria-label="隐私控制台">
+    <div class="panel-head">
+      <div>
+        <div class="panel-eyebrow"><span class="eyebrow-dot"></span>VEIL PRIVACY CENTER · 本地运行</div>
+        <h1>隐私控制台</h1>
+      </div>
+      <button class="panel-close" id="panel-close" title="关闭面板" aria-label="关闭面板">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <nav class="panel-tabs" id="panel-tabs" aria-label="控制台分区">
+      <button data-section="overview" class="active">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10V19h11V10"/></svg><span>概览</span>
+      </button>
+      <button data-section="fingerprint">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11.2a2.2 2.2 0 0 1 2.2 2.2c0 2.4-.5 4.8-1.6 6.8"/><path d="M8.2 19.2c1-1.8 1.4-3.8 1.4-5.8a2.4 2.4 0 0 1 2.4-2.4"/><path d="M5.4 16.4c.8-1.1 1.2-2.2 1.2-3.6a5.4 5.4 0 0 1 10.8 0c0 2.4-.2 4.6-.8 6.6"/><path d="M18.6 16.8c.3-1.3.5-2.7.5-4a7.1 7.1 0 0 0-14.2 0"/></svg><span>指纹</span>
+      </button>
+      <button data-section="network">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.7 2.4 14.3 0 17M12 3.5c-2.4 2.7-2.4 14.3 0 17"/></svg><span>网络</span>
+      </button>
+      <button data-section="history">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg><span>历史</span>
+      </button>
+      <button data-section="cookies">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.4A7.7 7.7 0 1 1 11.6 4.5a3.2 3.2 0 0 0 4.5 4.5 3.2 3.2 0 0 0 3.4 3.4Z"/><circle cx="8.7" cy="13.2" r=".7" fill="currentColor"/><circle cx="11.8" cy="16.4" r=".7" fill="currentColor"/></svg><span>Cookie</span>
+      </button>
+      <button data-section="settings">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg><span>设置</span>
+      </button>
+    </nav>
+
+    <div class="panel-body" id="panel-body">
+      <!-- ============ OVERVIEW ============ -->
+      <section class="section" data-section="overview" id="sec-overview">
+        <div class="hero-card">
+          <div class="hero-grid"></div>
+          <div class="hero-copy">
+            <div class="hero-kicker">SHADOW IDENTITY ACTIVE</div>
+            <h2>网站只看见你的影子</h2>
+            <p id="hero-sub">7 层防追踪伪装正在运行</p>
+            <div class="hero-tags">
+              <span id="hero-persona-tag">macOS · 纽约</span>
+              <span id="hero-tz-tag">UTC-05:00</span>
+            </div>
+          </div>
+          <div class="gauge" id="hero-gauge" data-band="low">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+              <circle cx="60" cy="60" r="50" class="gauge-fg" id="gauge-ring"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-score"><b id="gauge-score">2</b><span>/100</span></div>
+              <div class="gauge-cap">风险估算</div>
+            </div>
+          </div>
+          <span class="hero-coord">40.7128° N · 74.0060° W</span>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="btn-self-test">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h5.2L9.8 21 19 10.2h-5.4L13 3Z"/></svg>
+            运行指纹自检
+            <span class="btn-arrow">→</span>
+          </button>
+          <button class="btn btn-ghost" id="btn-reload-persona">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+            刷新伪装
+          </button>
+        </div>
+
+        <div class="quick-strip">
+          <button class="quick-chip" data-url="https://ippure.com/claude">IPPure Claude 检测</button>
+          <button class="quick-chip" data-url="https://ippure.com/DNS-Leak-Detect">DNS 泄露检测</button>
+          <button class="quick-chip" data-url="https://ippure.com/Browser-WebRTC-Leak-Detect">WebRTC 泄露检测</button>
+          <button class="quick-chip" data-url="https://ippure.com/fingerprint">浏览器指纹检测</button>
+        </div>
+
+        <div class="section-head">
+          <h3>防追踪矩阵</h3>
+          <span class="section-meta" id="matrix-summary">7 / 7 已启用</span>
+        </div>
+        <div class="matrix" id="matrix"></div>
+
+        <div class="section-head">
+          <h3>当前影子身份</h3>
+          <button class="link-btn" data-goto="fingerprint">调整身份 →</button>
+        </div>
+        <div class="identity-card">
+          <div class="os-badge" id="identity-os">M</div>
+          <div class="identity-main">
+            <b id="identity-title">macOS · 美国 · 纽约</b>
+            <span id="identity-sub">Chrome 156 · MacIntel · en-US</span>
+          </div>
+          <span class="risk-chip low" id="identity-risk">低风险</span>
+        </div>
+        <div class="identity-chips" id="identity-chips"></div>
+
+        <p class="footnote">风险估算依据 IPPure Claude 检测页公开的六项本地信号与权重（时区 30、语言 24、字体 20、Intl 10、偏移 8、Emoji 8），仅作本地参考；实际分数以页面检测为准。</p>
+      </section>
+
+      <!-- ============ FINGERPRINT ============ -->
+      <section class="section" data-section="fingerprint" id="sec-fingerprint" hidden>
+        <div class="section-title">
+          <h2>指纹伪装</h2>
+          <p>统一改写浏览器对外暴露的系统、语言、字体与硬件画像，让每个标签页共享同一个自洽身份。</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label">身份模板</label>
+          <div class="preset-grid" id="preset-grid"></div>
+          <p class="hint" id="preset-hint">模板会一次性填入时区、语言、Intl 区域与平台字体，仍可逐项微调。</p>
+        </div>
+
+        <div class="field">
+          <label class="field-label">操作系统画像</label>
+          <div class="segmented" id="platform-seg">
+            <button type="button" data-platform="macos">macOS</button>
+            <button type="button" data-platform="windows">Windows</button>
+            <button type="button" data-platform="linux">Linux</button>
+          </div>
+          <p class="hint" id="platform-hint">同步改写 User-Agent、Client Hints、navigator.platform、WebGL 与字体集。</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="fp-timezone">时区 · Intl 系统时区</label>
+            <span class="value-badge" id="tz-badge">UTC-05:00</span>
+          </div>
+          <div class="select-wrap"><select id="fp-timezone" aria-label="时区"></select></div>
+          <div class="switch-row">
+            <div><b>时区伪装</b><span>通过引擎级时区覆盖，统一改写 Date 与 Intl 的默认时区</span></div>
+            <button type="button" class="switch" id="fp-timezone-enabled" role="switch" aria-checked="true" aria-label="时区伪装"></button>
+          </div>
+          <p class="hint warn-hint" id="tz-risk-hint" hidden></p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label">时区偏移 · getTimezoneOffset()</label>
+            <span class="value-badge mono" id="offset-badge">300 分钟</span>
+          </div>
+          <div class="switch-row">
+            <div><b>强制改写时区偏移</b><span>按所选时区与当前日期逐次计算夏令时，返回一致的分钟偏移</span></div>
+            <button type="button" class="switch" id="fp-offset-enabled" role="switch" aria-checked="true" aria-label="时区偏移改写"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="fp-language">首选语言 · navigator.languages</label>
+            <span class="value-badge" id="lang-badge">en-US, en</span>
+          </div>
+          <div class="two-col">
+            <div class="select-wrap"><select id="fp-language" aria-label="首选语言"></select></div>
+            <input id="fp-languages" class="text-input mono" type="text" spellcheck="false" autocomplete="off" placeholder="en-US, en" aria-label="语言列表">
+          </div>
+          <p class="hint">左侧设置首选语言并自动生成列表，右侧可按顺序自定义（逗号分隔）。同步改写 Accept-Language 请求头。</p>
+          <div class="switch-row">
+            <div><b>首选语言伪装</b><span>控制 navigator.language、navigator.languages 与 HTTP Accept-Language</span></div>
+            <button type="button" class="switch" id="fp-language-enabled" role="switch" aria-checked="true" aria-label="首选语言伪装"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label" for="fp-locale">Intl 区域设置</label>
+            <span class="value-badge" id="locale-preview">12/27/2026 · 1,234.56</span>
+          </div>
+          <div class="select-wrap"><select id="fp-locale" aria-label="Intl 区域设置"></select></div>
+          <div class="switch-row">
+            <div><b>Intl 区域伪装</b><span>覆盖 Intl.DateTimeFormat / NumberFormat / Collator 的默认 locale</span></div>
+            <button type="button" class="switch" id="fp-locale-enabled" role="switch" aria-checked="true" aria-label="Intl 区域伪装"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label class="field-label">已安装字体 · 对外声明</label>
+            <span class="value-badge" id="fonts-count">12 个字体</span>
+          </div>
+          <div class="font-chips" id="font-chips"></div>
+          <div class="font-add-row">
+            <input id="font-add-input" class="text-input" type="text" spellcheck="false" autocomplete="off" placeholder="添加字体名，如 Arial" aria-label="添加字体">
+            <button type="button" class="btn btn-secondary btn-small" id="font-add-btn">添加</button>
+          </div>
+          <div class="switch-row">
+            <div><b>字体指纹伪装</b><span>Canvas 字体宽度探针归一化；document.fonts.check 与 queryLocalFonts 仅返回上方列表，隐藏系统中文字体</span></div>
+            <button type="button" class="switch" id="fp-fonts-enabled" role="switch" aria-checked="true" aria-label="字体指纹伪装"></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">WebRTC 泄露反制</label>
+          <div class="choice-list" id="webrtc-options">
+            <label class="choice-card">
+              <input type="radio" name="webrtcMode" value="block">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>严格阻断 <em>推荐</em></b><span>禁用 RTCPeerConnection、媒体设备枚举与采集，零候选地址可泄漏</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="webrtcMode" value="proxy">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>仅允许代理流量</b><span>保留 RTCPeerConnection，但禁止非代理 UDP 与直连主机候选</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="webrtcMode" value="off">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>关闭防护</b><span>使用浏览器默认 WebRTC 行为，可能暴露真实 IP，不建议</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">一致性加固</label>
+          <div class="matrix compact-matrix">
+            <div class="switch-row in-card">
+              <div><b>WebGL 厂商 / 渲染器伪装</b><span>与操作系统画像保持一致，避免软件渲染器暴露 Linux 宿主</span></div>
+              <button type="button" class="switch" id="fp-webgl-enabled" role="switch" aria-checked="true" aria-label="WebGL 伪装"></button>
+            </div>
+            <div class="switch-row in-card">
+              <div><b>硬件参数伪装</b><span>统一 hardwareConcurrency 与 deviceMemory，减少设备区分度</span></div>
+              <button type="button" class="switch" id="fp-hw-enabled" role="switch" aria-checked="true" aria-label="硬件参数伪装"></button>
+            </div>
+          </div>
+        </div>
+        <p class="footnote">保存后，所有已打开的网页会按新身份自动刷新；新标签页与后续标签页将直接继承该身份。</p>
+      </section>
+
+      <!-- ============ NETWORK ============ -->
+      <section class="section" data-section="network" id="sec-network" hidden>
+        <div class="section-title">
+          <h2>网络与 DNS 防泄漏</h2>
+          <p>网页流量全部经由本机内置隧道代理转发；目标域名在代理内通过 DoH 或上游代理解析，Chromium 不再直接查询系统 DNS。</p>
+        </div>
+
+        <div class="status-card pending" id="dns-status-card">
+          <div class="status-icon" id="dns-status-icon"></div>
+          <div class="status-copy">
+            <span class="status-eyebrow">DNS 区域防泄漏</span>
+            <b id="dns-status-label">等待首次解析</b>
+            <p id="dns-status-message">保存设置后，首次访问网站时自动验证 DoH 解析器可用性。</p>
+          </div>
+          <span class="pill" id="dns-status-pill">待验证</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label">DNS 防护模式</label>
+          <div class="choice-list" id="dns-mode-group">
+            <label class="choice-card">
+              <input type="radio" name="dnsMode" value="smart">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>智能防泄漏 <em>推荐</em></b><span>并发验证境外 DoH，全部不可达时自动降级，兼顾防泄漏与可上网</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="dnsMode" value="secure">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>严格 DoH</b><span>只允许所选 DoH 解析；解析器不可达时直接阻断，绝不回退明文 DNS</span></span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="dnsMode" value="system">
+              <span class="choice-mark"></span>
+              <span class="choice-text"><b>系统 DNS</b><span>使用操作系统解析器，关闭 DNS 防泄漏保护</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="net-doh-provider">加密 DNS 解析器（DoH）</label>
+          <div class="select-wrap">
+            <select id="net-doh-provider">
+              <option value="auto">自动选择 · 并发优选境外 DoH</option>
+              <option value="cloudflare">Cloudflare 1.1.1.1 · 境外</option>
+              <option value="google">Google 8.8.8.8 · 境外</option>
+              <option value="quad9">Quad9 9.9.9.9 · 境外</option>
+              <option value="alidns">AliDNS 223.5.5.5 · 境内（不防区域泄漏）</option>
+              <option value="custom">自定义 DoH 地址</option>
+            </select>
+          </div>
+          <input id="net-doh-custom" class="text-input mono top-gap" type="text" spellcheck="false" autocomplete="off" placeholder="https://dns.example.com/dns-query" aria-label="自定义 DoH 地址" hidden>
+          <p class="hint" id="dns-provider-hint">自动模式会并发测速 Cloudflare / Google / Quad9，并优先采用最快响应的境外解析器；解析结果带 TTL 缓存。</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-save-dns">保存 DNS 设置</button>
+
+        <div class="divider"></div>
+
+        <div class="section-title compact">
+          <h2>上游代理</h2>
+          <p>让出口 IP 与影子身份处于同一地区，并让代理端远程解析目标域名。</p>
+        </div>
+        <div class="segmented" id="proxy-mode-seg">
+          <button type="button" data-mode="direct">直连</button>
+          <button type="button" data-mode="socks5">SOCKS5</button>
+          <button type="button" data-mode="http">HTTP</button>
+        </div>
+        <div class="proxy-grid" id="proxy-fields">
+          <label class="input-label">代理主机<input id="net-proxy-host" class="text-input" type="text" spellcheck="false" autocomplete="off" placeholder="127.0.0.1"></label>
+          <label class="input-label">端口<input id="net-proxy-port" class="text-input mono" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="1080"></label>
+          <label class="input-label">用户名<input id="net-proxy-user" class="text-input" type="text" spellcheck="false" autocomplete="off" placeholder="可选"></label>
+          <label class="input-label">密码<input id="net-proxy-pass" class="text-input" type="password" autocomplete="new-password" placeholder="可选"></label>
+        </div>
+        <p class="hint" id="proxy-hint">直连时由本机 DoH 解析目标域名；启用 SOCKS5 / HTTP 代理后，目标域名交给代理端远程解析，本机不再发起目标 DNS 查询。</p>
+        <button type="button" class="btn btn-secondary btn-block" id="btn-save-proxy">保存代理设置</button>
+
+        <div class="divider"></div>
+
+        <div class="section-head">
+          <h3>泄露自检</h3>
+          <span class="section-meta">在新标签页打开</span>
+        </div>
+        <div class="test-links">
+          <button type="button" class="test-link" data-url="https://ippure.com/claude" data-newtab="1">
+            <span class="test-ic mint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h5.2L9.8 21 19 10.2h-5.4L13 3Z"/></svg></span>
+            <span><b>Claude 环境检测</b><span>时区 · 语言 · 字体 · Intl · 偏移 · Emoji</span></span>
+            <span class="test-arrow">↗</span>
+          </button>
+          <button type="button" class="test-link" data-url="https://ippure.com/DNS-Leak-Detect" data-newtab="1">
+            <span class="test-ic sky"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.7 2.4 14.3 0 17M12 3.5c-2.4 2.7-2.4 14.3 0 17"/></svg></span>
+            <span><b>DNS 泄露检测</b><span>查看权威服务器看到的递归解析器归属地</span></span>
+            <span class="test-arrow">↗</span>
+          </button>
+          <button type="button" class="test-link" data-url="https://ippure.com/Browser-WebRTC-Leak-Detect" data-newtab="1">
+            <span class="test-ic violet"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.5a11 11 0 0 1 14 0M7.8 11.8a6.8 6.8 0 0 1 8.4 0M10.4 15a2.8 2.8 0 0 1 3.2 0"/><circle cx="12" cy="18" r="1" fill="currentColor"/><path d="M4 4l16 16" stroke-width="2.2"/></svg></span>
+            <span><b>WebRTC 泄露检测</b><span>确认没有本地或公网候选地址暴露</span></span>
+            <span class="test-arrow">↗</span>
+          </button>
+        </div>
+        <p class="footnote">说明：防区域泄漏效果取决于 DoH 解析器或上游代理的出口位置。若状态显示“已降级至境内 DoH”，表示当前网络阻断了境外 DoH，请配置位于目标地区的上游代理。</p>
+      </section>
+
+      <!-- ============ HISTORY ============ -->
+      <section class="section" data-section="history" id="sec-history" hidden>
+        <div class="section-head top">
+          <div>
+            <h2 class="h2">浏览历史</h2>
+            <p class="sub">仅保存在本机，使用 AES-256-GCM 加密存储。</p>
+          </div>
+          <span class="count-badge" id="history-count">0 条</span>
+        </div>
+        <div class="switch-strip">
+          <div><b>记录浏览历史</b><span>关闭后不再记录新的访问</span></div>
+          <button type="button" class="switch" id="privacy-record-history" role="switch" aria-checked="true" aria-label="记录浏览历史"></button>
+        </div>
+        <div class="toolbar-row">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.2 4.2"/></svg>
+            <input id="history-search" type="text" placeholder="搜索标题或网址" spellcheck="false" autocomplete="off" aria-label="搜索历史记录">
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-small" id="btn-history-clear">清除全部</button>
+        </div>
+        <div class="history-list" id="history-list"></div>
+      </section>
+
+      <!-- ============ COOKIES ============ -->
+      <section class="section" data-section="cookies" id="sec-cookies" hidden>
+        <div class="section-head top">
+          <div>
+            <h2 class="h2">Cookie 管理</h2>
+            <p class="sub">查看、新增、编辑或删除站点 Cookie，保存后即时生效。</p>
+          </div>
+          <span class="count-badge" id="cookie-count">0 个</span>
+        </div>
+        <div class="switch-strip column">
+          <div class="switch-row compact">
+            <div><b>阻止第三方 Cookie</b><span>跨站请求不发送、不接收 Cookie（实时生效）</span></div>
+            <button type="button" class="switch" id="privacy-block-third" role="switch" aria-checked="true" aria-label="阻止第三方 Cookie"></button>
+          </div>
+          <div class="switch-row compact">
+            <div><b>退出时清除 Cookie</b><span>关闭应用时自动清空全部 Cookie</span></div>
+            <button type="button" class="switch" id="privacy-clear-cookies" role="switch" aria-checked="false" aria-label="退出时清除 Cookie"></button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.2 4.2"/></svg>
+            <input id="cookie-search" type="text" placeholder="搜索域名或 Cookie 名称" spellcheck="false" autocomplete="off" aria-label="搜索 Cookie">
+          </div>
+          <button type="button" class="btn btn-primary btn-small" id="btn-cookie-add">+ 添加 Cookie</button>
+        </div>
+        <div class="cookie-actions-row">
+          <button type="button" class="link-btn" id="btn-cookie-clear-site">清除当前站点 <span class="site-tag" id="cookie-site-label"></span></button>
+          <button type="button" class="link-btn danger" id="btn-cookie-clear-all">清除全部 Cookie</button>
+          <button type="button" class="icon-btn tiny" id="btn-cookie-refresh" title="刷新 Cookie 列表" aria-label="刷新 Cookie 列表">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="cookie-list" id="cookie-list"></div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="section" data-section="settings" id="sec-settings" hidden>
+        <div class="section-title">
+          <h2>隐私与数据</h2>
+          <p>所有开关即时生效，配置仅保存在本机。</p>
+        </div>
+        <div class="matrix settings-matrix">
+          <div class="switch-row in-card">
+            <div><b>退出时清除历史记录</b><span>关闭应用时销毁加密历史库中的全部条目</span></div>
+            <button type="button" class="switch" id="privacy-clear-history" role="switch" aria-checked="false" aria-label="退出时清除历史记录"></button>
+          </div>
+          <div class="switch-row in-card">
+            <div><b>发送 Global Privacy Control / DNT</b><span>每个请求附带 Sec-GPC: 1 与 DNT: 1 退出偏好信号</span></div>
+            <button type="button" class="switch" id="privacy-send-gpc" role="switch" aria-checked="true" aria-label="发送 GPC 与 DNT"></button>
+          </div>
+          <div class="switch-row in-card">
+            <div><b>裁剪跨站 Referer</b><span>同站来源仅保留域名，跨站子资源请求不发送 Referer</span></div>
+            <button type="button" class="switch" id="privacy-trim-referrer" role="switch" aria-checked="true" aria-label="裁剪跨站 Referer"></button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h3>立即清理本机数据</h3>
+          <span class="section-meta">不可恢复</span>
+        </div>
+        <div class="clean-grid">
+          <button type="button" class="clean-btn" data-clean="history">
+            <span class="clean-ic mint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg></span>
+            <b>浏览历史</b><span>加密记录</span>
+          </button>
+          <button type="button" class="clean-btn" data-clean="cookies">
+            <span class="clean-ic amber"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.4A7.7 7.7 0 1 1 11.6 4.5a3.2 3.2 0 0 0 4.5 4.5 3.2 3.2 0 0 0 3.4 3.4Z"/></svg></span>
+            <b>Cookie</b><span>全部站点</span>
+          </button>
+          <button type="button" class="clean-btn" data-clean="storage">
+            <span class="clean-ic violet"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5c0-1.5 3.1-2.7 7-2.7s7 1.2 7 2.7-3.1 2.7-7 2.7-7-1.2-7-2.7Z"/><path d="M5 7.5v4.5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V7.5"/><path d="M5 12v4.5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V12"/></svg></span>
+            <b>缓存与存储</b><span>localStorage / IndexedDB</span>
+          </button>
+        </div>
+
+        <div class="about-card">
+          <div class="about-top">
+            <span class="about-mark">
+              <svg viewBox="0 0 32 32" width="25" height="25" fill="none">
+                <path d="M16 3.2 26.4 7v8.2c0 6.4-4.2 11.3-10.4 13.6C9.8 26.5 5.6 21.6 5.6 15.2V7L16 3.2Z" fill="rgba(110,243,197,.16)" stroke="#6EF3C5" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M11.2 15.7c1.4-2.2 3.1-3.3 4.8-3.3s3.4 1.1 4.8 3.3c-1.4 2.2-3.1 3.3-4.8 3.3s-3.4-1.1-4.8-3.3Z" stroke="#6EF3C5" stroke-width="1.6"/>
+                <path d="M8.7 22.3 23.3 7.7" stroke="#9B8CFF" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div class="about-title">
+              <b>Veil 隐迹浏览器</b>
+              <span id="about-version">版本 1.0.0 · Chromium 156 · Electron 45</span>
+            </div>
+            <span class="local-pill">ZERO TELEMETRY</span>
+          </div>
+          <p class="about-note">不包含任何统计、自动更新、账号或云同步组件。配置、Cookie 与历史记录仅保存在本机 <code id="about-datadir">~/.config/veil-browser</code>；历史记录以 AES-256-GCM 加密，密钥文件权限为 0600。</p>
+        </div>
+
+        <button type="button" class="btn btn-danger-outline btn-block" id="btn-reset-config">恢复默认隐私配置</button>
+
+        <div class="section-head">
+          <h3>快捷键</h3>
+        </div>
+        <div class="shortcut-grid">
+          <div><span><kbd>Ctrl</kbd><kbd>L</kbd></span><em>聚焦地址栏</em></div>
+          <div><span><kbd>Ctrl</kbd><kbd>T</kbd></span><em>新建标签页</em></div>
+          <div><span><kbd>Ctrl</kbd><kbd>W</kbd></span><em>关闭标签页</em></div>
+          <div><span><kbd>Ctrl</kbd><kbd>B</kbd></span><em>隐私控制台</em></div>
+          <div><span><kbd>Ctrl</kbd><kbd>Tab</kbd></span><em>切换标签页</em></div>
+          <div><span><kbd>Alt</kbd><kbd>←</kbd></span><em>后退</em></div>
+        </div>
+        <p class="footnote">反追踪不等于匿名网络。网站仍可看到你的出口 IP；如需隐藏真实位置，请在「网络」中配置与影子身份同地区的上游代理。</p>
+      </section>
+    </div>
+
+    <div class="panel-foot" id="fp-foot" hidden>
+      <span class="dirty-state" id="fp-dirty-label">所有更改已保存</span>
+      <div class="foot-actions">
+        <button type="button" class="btn btn-ghost btn-small" id="btn-fp-reset">放弃更改</button>
+        <button type="button" class="btn btn-primary btn-small" id="btn-fp-apply" disabled>应用更改</button>
+      </div>
+    </div>
+
+    <!-- ============ COOKIE MODAL ============ -->
+    <div class="modal-layer" id="cookie-modal" hidden>
+      <div class="modal-backdrop" id="cookie-modal-backdrop"></div>
+      <form class="modal-card" id="cookie-form" autocomplete="off" novalidate>
+        <div class="modal-head">
+          <h3 id="cookie-modal-title">添加 Cookie</h3>
+          <button type="button" class="panel-close small" id="cookie-modal-close" aria-label="关闭">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="form-grid">
+          <label class="input-label span-2">名称<input id="cf-name" class="text-input mono" type="text" placeholder="session_id" spellcheck="false" required></label>
+          <label class="input-label span-2">值<textarea id="cf-value" class="text-input mono" rows="2" placeholder="Cookie 值" spellcheck="false"></textarea></label>
+          <label class="input-label">域名<input id="cf-domain" class="text-input mono" type="text" placeholder="example.com 或 .example.com" spellcheck="false" required></label>
+          <label class="input-label">路径<input id="cf-path" class="text-input mono" type="text" value="/" spellcheck="false"></label>
+          <label class="input-label">SameSite
+            <span class="select-wrap"><select id="cf-samesite">
+              <option value="unspecified">未指定</option>
+              <option value="lax">Lax</option>
+              <option value="strict">Strict</option>
+              <option value="no_restriction">None（需 Secure）</option>
+            </select></span>
+          </label>
+          <label class="input-label">过期时间
+            <input id="cf-expires" class="text-input mono" type="datetime-local">
+          </label>
+        </div>
+        <div class="check-row">
+          <label class="check-item"><input type="checkbox" id="cf-session" checked><span>会话 Cookie</span></label>
+          <label class="check-item"><input type="checkbox" id="cf-secure"><span>Secure</span></label>
+          <label class="check-item"><input type="checkbox" id="cf-httponly"><span>HttpOnly</span></label>
+        </div>
+        <p class="hint" id="cf-domain-hint">不加点为主机专属 Cookie；以 <code>.</code> 开头可对子域名生效。Secure 需通过 HTTPS 发送。</p>
+        <div class="form-error" id="cf-error" hidden></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="cookie-cancel">取消</button>
+          <button type="submit" class="btn btn-primary btn-small" id="cookie-save">保存 Cookie</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ============ CONFIRM MODAL ============ -->
+    <div class="modal-layer" id="confirm-modal" hidden>
+      <div class="modal-backdrop" id="confirm-backdrop"></div>
+      <div class="modal-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h3 id="confirm-title">确认操作</h3>
+        <p id="confirm-text"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="confirm-cancel">取消</button>
+          <button type="button" class="btn btn-danger btn-small" id="confirm-ok">确认</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
