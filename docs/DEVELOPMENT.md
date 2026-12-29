@@ -28,12 +28,12 @@ Get-AuthenticodeSignature -FilePath .\dist\win-unpacked\Veil.exe, .\dist\*-Setup
 
 ### Windows 回归检查
 
-`npm.cmd test` 通过本地服务检查系统解析、严格 DoH 失败处理和 HTTP、SOCKS5 上游域名传递。在干净的 Windows 测试账户中运行安装程序，确认自定义目录、快捷方式和卸载。按下文的本地身份探针步骤测试两组配置，并用同一测试目录重启核对历史与 Cookie 清理。
+`npm.cmd test` 运行下文的单元测试和集成测试，包括系统解析、严格 DoH 失败处理和 HTTP、SOCKS5 上游域名传递。在干净的 Windows 测试账户中运行安装程序，确认自定义目录、快捷方式和卸载。按下文的本地身份探针步骤测试两组配置，并用同一测试目录重启核对历史与 Cookie 清理。
 
 ## 准备 Linux 环境
 
 - Linux x86-64 桌面，或能启动 Chromium 沙箱的图形测试环境。
-- Node.js 和 npm。`npm install` 会安装 `dns-packet` 和 `@leichtgewicht/ip-codec`。推荐使用 `npm ci` 按锁文件安装依赖。
+- Node.js 24 和 npm。使用 `npm ci` 按 `package-lock.json` 安装依赖。
 - 一份解压后的 Electron 45.x Linux x64 官方发行目录，内含可执行文件 `electron`、共享库和 `resources/`。 [Electron 官方发行页](https://github.com/electron/electron/releases)
 - 构建 `.deb` 还需要 Bash、`mktemp`、`dpkg-deb` 及常用文件工具。本地身份探针使用 Python 3。
 
@@ -42,7 +42,7 @@ Get-AuthenticodeSignature -FilePath .\dist\win-unpacked\Veil.exe, .\dist\*-Setup
 从项目根目录运行。将示例路径换成 Electron 发行目录中的实际可执行文件。建议用独立数据目录测试设置和清理操作。
 
 ```bash
-npm install
+npm ci
 veil_electron="/path/to/electron-dist/electron"
 veil_profile="$(mktemp -d)"
 VEIL_USER_DATA="$veil_profile" "$veil_electron" .
@@ -108,11 +108,25 @@ dpkg-deb -c "$veil_deb"
 ## 验证改动
 
 ```bash
+npm ci
 npm run check
 bash -n scripts/build-deb.sh
+npm test
 ```
 
-这两条命令检查 JavaScript 和打包脚本语法。标签页生命周期、代理连接与浏览数据写入需要另行检查。桌面回归时，记录 Electron/Chromium 版本、所选 DNS 模式和代理类型。涉及保存与清理时，用同一个临时数据目录重启后复查。
+`npm test` 使用 Node 内置的 `node:test`。用 `npm run test:unit` 可单独检查配置规范化、指纹预设和代理地址校验。用 `npm run test:integration` 可单独验证配置与历史记录的读写、HTTP 转发、CONNECT 隧道、DNS 模式及上游代理。集成测试使用临时数据目录和本机回环端口。
+
+在 Linux 桌面上运行 Electron 冒烟测试。首次执行会下载锁定的 Electron 运行时。也可以通过 `VEIL_TEST_ELECTRON` 指定独立 Electron 发行目录中的可执行文件。
+
+```bash
+npm run test:electron
+```
+
+冒烟测试用临时浏览器配置启动应用，通过地址栏访问本地页面，检查页面读取的语言和时区、GPC 请求头以及历史记录。
+
+[GitHub Actions 工作流](../.github/workflows/ci.yml)在推送到 `main` 或创建、更新拉取请求时，在 Linux 和 Windows 上运行 Node.js 24 的语法检查、单元测试和集成测试。Linux 作业还会检查 Bash 语法，并以 Xvfb 运行 Electron 冒烟测试。该作业仅为冒烟测试进程传入 `--no-sandbox`。
+
+下表用于继续验证实际 DoH、上游代理、Cookie 清理和安装包等行为。桌面回归时，记录 Electron/Chromium 版本、所选 DNS 模式和代理类型。涉及保存与清理时，用同一个临时数据目录重启后复查。
 
 | 项目 | 手动检查 |
 | --- | --- |
