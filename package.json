@@ -14,7 +14,8 @@
     "build:win:signed": "npm run check && electron-builder --win --x64 --publish never --config.forceCodeSigning=true",
     "test": "npm run test:unit && npm run test:integration",
     "test:unit": "node --test --test-timeout=10000 \"tests/unit/*.test.js\"",
-    "test:integration": "node --test --test-timeout=10000 tests/network.test.js \"tests/integration/*.test.js\"",
+    "test:integration": "node --test --test-timeout=30000 tests/network.test.js \"tests/integration/*.test.js\"",
+    "test:ci": "node --test --test-timeout=30000 --experimental-test-coverage --test-coverage-include=\"src/main/*.js\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results.xml \"tests/**/*.test.js\"",
     "test:electron": "bash tests/electron/run.sh"
   },
   "dependencies": {

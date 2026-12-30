@@ -99,6 +99,7 @@ dpkg-deb -c "$veil_deb"
 | `src/main/fingerprint.js` | 生成在页面文档创建时运行的覆盖脚本。 |
 | `src/main/network.js` | 本地 HTTP/CONNECT 代理、DNS over HTTPS、缓存以及 SOCKS5 / HTTP 上游连接。 |
 | `src/main/vault.js` | 本地加密浏览历史及条目管理。 |
+| `src/main/cookies.js`、`src/main/cookie-backup.js` | Cookie 字段校验、作用域处理、加密备份与恢复。导出通过 CDP 识别分区 Cookie，写入主机专属 Cookie 时按 [Electron 的 Cookie 规则](https://www.electronjs.org/docs/latest/api/structures/cookie) 省略 domain。 |
 | `src/preload/ui-preload.js`、`src/renderer/` | 通过 `window.veil` 调用主进程的浏览器外壳、地址栏和隐私控制台。 |
 | `src/pages/`、`src/assets/` | 新标签页、错误页、图标与内嵌字体。 |
 | `scripts/build-deb.sh` | 组装 Electron、应用、桌面入口、图标和离线文档。 |
@@ -111,10 +112,17 @@ dpkg-deb -c "$veil_deb"
 npm ci
 npm run check
 bash -n scripts/build-deb.sh
+bash -n tests/electron/run.sh
 npm test
 ```
 
-`npm test` 使用 Node 内置的 `node:test`。用 `npm run test:unit` 可单独检查配置规范化、指纹预设和代理地址校验。用 `npm run test:integration` 可单独验证配置与历史记录的读写、HTTP 转发、CONNECT 隧道、DNS 模式及上游代理。集成测试使用临时数据目录和本机回环端口。
+`npm test` 使用 Node 内置的 `node:test`，依次运行单元测试和集成测试。需要定位问题时，可以分别运行以下命令。
+
+| 命令 | 检查范围 |
+| --- | --- |
+| `npm run test:unit` | 配置规范化、指纹预设、代理地址、Cookie 字段与作用域、备份请求和调试器清理。 |
+| `npm run test:integration` | 配置与历史读写、Cookie 加密文件跨目录恢复、过期与冲突处理、文件写入失败，以及 HTTP 转发、CONNECT 隧道、DNS 和上游代理。使用临时目录和本机回环端口。 |
+| `npm run test:ci` | 一次运行所有 `tests/**/*.test.js`，在终端显示测试加载的 `src/main/` 模块覆盖率，并将 JUnit 报告写入根目录的 `test-results.xml`。覆盖率不包含独立运行的 Electron 冒烟测试。 |
 
 在 Linux 桌面上运行 Electron 冒烟测试。首次执行会下载锁定的 Electron 运行时。也可以通过 `VEIL_TEST_ELECTRON` 指定独立 Electron 发行目录中的可执行文件。
 
@@ -122,9 +130,12 @@ npm test
 npm run test:electron
 ```
 
-冒烟测试用临时浏览器配置启动应用，通过地址栏访问本地页面，检查页面读取的语言和时区、GPC 请求头以及历史记录。
+冒烟测试用临时浏览器配置启动应用，通过地址栏访问本地页面，检查页面读取的语言和时区、GPC 请求头、历史记录以及网页与控制台的隔离。测试会模拟文件选择和导入确认，通过 Cookie 面板检查密码不一致提示、取消后清空密码、筛选导出、分区过滤、主机作用域、过期时间和冲突覆盖。
 
-[GitHub Actions 工作流](../.github/workflows/ci.yml)在推送到 `main` 或创建、更新拉取请求时，在 Linux 和 Windows 上运行 Node.js 24 的语法检查、单元测试和集成测试。Linux 作业还会检查 Bash 语法，并以 Xvfb 运行 Electron 冒烟测试。该作业仅为冒烟测试进程传入 `--no-sandbox`。
+[GitHub Actions 工作流](../.github/workflows/ci.yml)响应 `main` 推送、拉取请求、合并队列和手动触发。同一拉取请求有新提交时，CI 会取消旧运行。
+
+- Ubuntu 和 Windows 作业使用 Node.js 24，仅安装生产依赖，运行语法检查和 `npm run test:ci`。Ubuntu 还会检查 Bash 脚本。可在运行页面下载两个平台各自的 JUnit 报告，保留 7 天。
+- 独立的 Ubuntu 作业安装开发依赖，用 Xvfb 运行 Electron 冒烟测试。只有冒烟测试进程接收 `--no-sandbox`。
 
 下表用于继续验证实际 DoH、上游代理、Cookie 清理和安装包等行为。桌面回归时，记录 Electron/Chromium 版本、所选 DNS 模式和代理类型。涉及保存与清理时，用同一个临时数据目录重启后复查。
 

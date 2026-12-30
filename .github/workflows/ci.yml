@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -23,20 +29,41 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: npm ci
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
       - run: npm run check
       - name: Check Bash scripts
         if: runner.os == 'Linux'
         run: |
           bash -n scripts/build-deb.sh
           bash -n tests/electron/run.sh
-      - name: Run unit and integration tests
-        run: npm test
+      - name: Run unit and integration tests with coverage
+        id: tests
+        run: npm run test:ci
+      - name: Save JUnit report
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.os }}
+          path: test-results.xml
+          if-no-files-found: error
+          retention-days: 7
+
+  electron:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
       - name: Install desktop test dependencies
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libgbm1 libasound2t64
       - name: Run Electron smoke test
-        if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:electron -- --no-sandbox
