@@ -15,7 +15,7 @@ Veil 是面向 Windows x64 和 Ubuntu / Linux 的桌面浏览器。它让网页�
 在 `.deb` 所在目录运行以下命令。软件包面向 Ubuntu / Debian 系的 Linux x86-64 桌面。
 
 ```bash
-sudo apt install ./veil-browser_1.0.0_amd64.deb
+sudo apt install ./veil-browser_1.1.0_amd64.deb
 ```
 
 安装后，用日常账号从应用菜单打开「Veil 隐迹浏览器」，或在终端运行 `veil-browser`。命令行可以带一个 HTTP 或 HTTPS 地址。应用已在运行时，再执行带网址的命令会把网址打开到现有窗口的新标签页。
