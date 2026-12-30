@@ -49,3 +49,20 @@ test('history survives reopening and deletions are persisted', (t) => {
   assert.equal(reopened.remove(id), true);
   assert.deepEqual(new HistoryVault(profile).list(), []);
 });
+
+test('cookie privacy switches persist across restarts and reset keeps the selected panel', t => {
+  const profile = temporaryProfile(t);
+  const first = new ConfigStore(profile);
+  first.updateUi({ panelOpen: true, lastPanel: 'cookies' });
+  first.updatePrivacy({ clearCookiesOnExit: true, blockThirdPartyCookies: false });
+  first.updatePrivacy({ sendGpc: false });
+
+  const reopened = new ConfigStore(profile);
+  assert.deepEqual(reopened.config.privacy, {
+    ...defaultConfig().privacy, clearCookiesOnExit: true, blockThirdPartyCookies: false, sendGpc: false
+  });
+  reopened.reset();
+  const reset = new ConfigStore(profile);
+  assert.deepEqual(reset.config.privacy, defaultConfig().privacy);
+  assert.deepEqual(reset.config.ui, { panelOpen: true, lastPanel: 'cookies' });
+});

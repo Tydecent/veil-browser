@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const {
-  applyPreset, buildPersona, defaultConfig, sanitizeFingerprint, sanitizeNetwork
+  applyPreset, buildPersona, defaultConfig, sanitizeFingerprint, sanitizeNetwork, sanitizePrivacy
 } = require('../../src/main/config');
 
 test('fingerprint settings normalize languages, fonts, and invalid values', () => {
@@ -55,4 +55,13 @@ test('network settings validate proxy ports and clear credentials in direct mode
   assert.deepEqual(sanitizeNetwork({ proxyMode: 'direct' }, network), {
     ...network, proxyMode: 'direct', proxyHost: '', proxyPort: '', proxyUser: '', proxyPass: ''
   });
+});
+
+test('privacy updates accept only known boolean switches and retain existing preferences', () => {
+  const previous = { ...defaultConfig().privacy, recordHistory: false, clearCookiesOnExit: true };
+  const updated = sanitizePrivacy({
+    blockThirdPartyCookies: false, clearCookiesOnExit: 'false', sendGpc: 0, extra: true
+  }, previous);
+  assert.deepEqual(updated, { ...previous, blockThirdPartyCookies: false });
+  assert.equal(previous.blockThirdPartyCookies, true);
 });
