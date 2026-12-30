@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('veil', {
   },
   cookies: {
     list: () => ipcRenderer.invoke('cookies:list'),
+    transfer: (options) => ipcRenderer.invoke('cookies:transfer', options),
     set: (payload) => ipcRenderer.invoke('cookies:set', payload),
     remove: (cookie) => ipcRenderer.invoke('cookies:remove', cookie),
     clear: () => ipcRenderer.invoke('cookies:clear'),

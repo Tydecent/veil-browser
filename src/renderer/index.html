@@ -466,6 +466,11 @@
           </div>
           <button type="button" class="btn btn-primary btn-small" id="btn-cookie-add">+ 添加 Cookie</button>
         </div>
+        <div class="toolbar-row cookie-backup">
+          <button type="button" class="btn btn-ghost btn-small" id="btn-cookie-import">导入加密备份</button>
+          <button type="button" class="btn btn-ghost btn-small" id="btn-cookie-export" disabled>导出全部 Cookie</button>
+        </div>
+        <p class="hint" id="backup-status" role="status" hidden></p>
         <div class="cookie-actions-row">
           <button type="button" class="link-btn" id="btn-cookie-clear-site">清除当前站点 <span class="site-tag" id="cookie-site-label"></span></button>
           <button type="button" class="link-btn danger" id="btn-cookie-clear-all">清除全部 Cookie</button>
@@ -557,6 +562,27 @@
         <button type="button" class="btn btn-ghost btn-small" id="btn-fp-reset">放弃更改</button>
         <button type="button" class="btn btn-primary btn-small" id="btn-fp-apply" disabled>应用更改</button>
       </div>
+    </div>
+
+    <div class="modal-layer" id="backup-modal" hidden>
+      <div class="modal-backdrop" id="backup-backdrop"></div>
+      <form class="modal-card" id="backup-form" role="dialog" aria-modal="true" aria-labelledby="backup-title" autocomplete="off">
+        <div class="modal-head"><h3 id="backup-title"></h3></div>
+        <div class="form-grid">
+          <label class="input-label span-2">备份密码
+            <input id="backup-password" type="password" class="text-input" required minlength="12" maxlength="256" placeholder="至少 12 个字符">
+          </label>
+          <label class="input-label span-2" id="backup-repeat-label">再次输入密码
+            <input id="backup-repeat" type="password" class="text-input" maxlength="256" autocomplete="new-password">
+          </label>
+        </div>
+        <p class="hint warn-hint" id="backup-hint"></p>
+        <div class="form-error" id="backup-error" role="alert" hidden>两次输入的密码不一致</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="backup-cancel">取消</button>
+          <button type="submit" class="btn btn-primary btn-small" id="backup-submit"></button>
+        </div>
+      </form>
     </div>
 
     <!-- ============ COOKIE MODAL ============ -->

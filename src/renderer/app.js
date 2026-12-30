@@ -355,6 +355,7 @@ function applyState(next, initial = false) {
     fpDirty = false;
     resetNetDraftsFromConfig();
     closeCookieModal();
+    closeBackupModal();
   }
 
   $('app').classList.toggle('panel-open', !!next.panelOpen);
@@ -1329,6 +1330,8 @@ function renderCookies() {
     ? indexed.filter(({ cookie }) => String(cookie.domain || '').toLowerCase().includes(q) || String(cookie.name || '').toLowerCase().includes(q))
     : indexed;
   $('cookie-count').textContent = q ? `${filtered.length} / ${total} 个` : `${total} 个`;
+  $('btn-cookie-export').textContent = q ? '导出筛选结果' : '导出全部 Cookie';
+  $('btn-cookie-export').disabled = !filtered.length || $('btn-cookie-import').disabled;
   const siteBtn = $('btn-cookie-clear-site');
   $('cookie-site-label').textContent = cookieCurrentSite ? cookieCurrentSite : '';
   siteBtn.disabled = !cookieCurrentSite;
@@ -1458,7 +1461,64 @@ function closeCookieModal() {
   showCookieError('');
 }
 
+function openBackupModal(action) {
+  const exporting = action === 'export';
+  $('backup-form').dataset.action = action;
+  $('backup-form').dataset.query = cookieQuery.trim();
+  $('backup-title').textContent = exporting ? $('btn-cookie-export').textContent : '导入加密备份';
+  $('backup-repeat-label').hidden = !exporting;
+  $('backup-repeat').required = exporting;
+  $('backup-password').autocomplete = exporting ? 'new-password' : 'off';
+  $('backup-hint').textContent = exporting
+    ? '备份可能包含登录凭据。请妥善保管文件和密码，忘记密码无法恢复。分区 Cookie 会跳过。'
+    : '仅导入自己信任的 Veil 备份。导入不受搜索条件限制，确认后才会写入。';
+  $('backup-submit').textContent = exporting ? '选择保存位置' : '选择备份文件';
+  $('backup-modal').hidden = false;
+  $('backup-password').focus();
+}
+
+function closeBackupModal() {
+  $('backup-modal').hidden = true;
+  $('backup-error').hidden = true;
+  $('backup-form').reset();
+}
+
+async function submitBackup(event) {
+  event.preventDefault();
+  const { action, query } = $('backup-form').dataset;
+  const password = $('backup-password').value;
+  if (action === 'export' && password !== $('backup-repeat').value) {
+    $('backup-error').hidden = false;
+    $('backup-repeat').focus();
+    return;
+  }
+  closeBackupModal();
+  $('btn-cookie-import').disabled = $('btn-cookie-export').disabled = true;
+  const status = $('backup-status');
+  status.hidden = false;
+  status.textContent = '正在处理 Cookie 备份…';
+  try {
+    const res = await bridge.cookies.transfer({ action, query, password });
+    if (res.canceled) { status.hidden = true; return; }
+    if (!res.ok) { status.textContent = res.error; return; }
+    const verb = action === 'export' ? '导出' : '导入';
+    status.textContent = `已${verb} ${res.count} 个 Cookie，跳过 ${res.skipped} 个` +
+      (res.failed ? `，写入失败 ${res.failed} 个` : '');
+    if (action === 'import') await loadCookies();
+  } catch {
+    status.textContent = 'Cookie 备份操作失败，请重试';
+  } finally {
+    $('btn-cookie-import').disabled = false;
+    renderCookies();
+  }
+}
+
 function bindCookieEvents() {
+  $('btn-cookie-import').addEventListener('click', () => openBackupModal('import'));
+  $('btn-cookie-export').addEventListener('click', () => openBackupModal('export'));
+  $('backup-form').addEventListener('submit', submitBackup);
+  $('backup-cancel').addEventListener('click', closeBackupModal);
+  $('backup-backdrop').addEventListener('click', closeBackupModal);
   $('cookie-search').addEventListener('input', (event) => { cookieQuery = event.target.value; renderCookies(); });
   $('btn-cookie-add').addEventListener('click', () => openCookieModal(null));
   $('btn-cookie-refresh').addEventListener('click', () => loadCookies());
@@ -1734,6 +1794,7 @@ function applyConfigState(cfg) {
 function bindGlobalKeys() {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (!$('backup-modal').hidden) { event.preventDefault(); closeBackupModal(); return; }
     if (!$('cookie-modal').hidden) { event.preventDefault(); closeCookieModal(); return; }
     if (!$('confirm-modal').hidden) { event.preventDefault(); resolveConfirm(false); return; }
   });

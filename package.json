@@ -9,7 +9,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "check": "node --check src/main/main.js && node --check src/main/config.js && node --check src/main/fingerprint.js && node --check src/main/network.js && node --check src/main/vault.js && node --check src/preload/ui-preload.js && node --check src/renderer/app.js",
+    "check": "node --check src/main/main.js && node --check src/main/cookies.js && node --check src/main/cookie-backup.js && node --check src/main/config.js && node --check src/main/fingerprint.js && node --check src/main/network.js && node --check src/main/vault.js && node --check src/preload/ui-preload.js && node --check src/renderer/app.js",
     "build:win": "npm run check && electron-builder --win --x64 --publish never",
     "build:win:signed": "npm run check && electron-builder --win --x64 --publish never --config.forceCodeSigning=true",
     "test": "npm run test:unit && npm run test:integration",

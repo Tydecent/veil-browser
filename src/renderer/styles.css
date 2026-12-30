@@ -1337,6 +1337,8 @@ textarea.text-input { height: auto; padding: 9px 11px; line-height: 1.5; resize:
 }
 .search-box input::placeholder { color: #566C72; }
 .cookie-actions-row { display: flex; align-items: center; gap: 11px; margin: 0 2px 10px; }
+.cookie-backup button { flex: 1; }
+#backup-status { margin: 0 2px 10px; color: #A8BBBC; }
 .cookie-actions-row .icon-btn { margin-left: auto; color: #7D9397; }
 .site-tag { font-family: var(--mono); font-size: 9px; color: #90B7AE; background: rgba(110, 243, 197, 0.06); padding: 1px 4px; border-radius: 4px; margin-left: 3px; }
 .site-tag:empty { display: none; }

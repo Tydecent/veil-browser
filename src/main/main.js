@@ -1,7 +1,7 @@
 'use strict';
 
 const {
-  app, BrowserWindow, WebContentsView, Menu, ipcMain, session, clipboard, webContents
+  app, BrowserWindow, WebContentsView, Menu, dialog, ipcMain, session, clipboard, webContents
 } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +14,8 @@ const {
 } = require('./config');
 const { buildInjectionScript } = require('./fingerprint');
 const { NetworkController } = require('./network');
+const { cookieToUrl, normalizeCookie, validateCookieInput } = require('./cookies');
+const { transferCookies } = require('./cookie-backup');
 const { HistoryVault, hostOf } = require('./vault');
 
 const APP_NAME = 'Veil 隐迹浏览器';
@@ -925,64 +927,6 @@ async function setupSessionPrivacy() {
 // ---------------------------------------------------------------------------
 // Cookie helpers
 // ---------------------------------------------------------------------------
-function cookieToUrl(c) {
-  let domain = String(c.domain || '').trim().replace(/^\./, '');
-  if (!domain) throw new Error('Cookie 缺少域名');
-  if (net.isIPv6(domain)) domain = `[${domain}]`;
-  if (!/^[a-zA-Z0-9.\-:\[\]_]+$/.test(domain)) throw new Error('Cookie 域名格式无效');
-  const p = String(c.path || '/');
-  return `${c.secure ? 'https' : 'http'}://${domain}${p.startsWith('/') ? p : `/${p}`}`;
-}
-
-function normalizeCookie(c) {
-  return {
-    name: c.name || '',
-    value: c.value || '',
-    domain: c.domain || '',
-    path: c.path || '/',
-    secure: !!c.secure,
-    httpOnly: !!c.httpOnly,
-    session: !!c.session,
-    expirationDate: typeof c.expirationDate === 'number' ? c.expirationDate : null,
-    sameSite: c.sameSite || 'unspecified',
-    hostOnly: !String(c.domain || '').startsWith('.')
-  };
-}
-
-function validateCookieInput(input) {
-  const c = input && typeof input === 'object' ? input : {};
-  const name = String(c.name || '');
-  const value = String(c.value || '');
-  let domain = String(c.domain || '').trim().toLowerCase();
-  const cookiePath = String(c.path || '/').trim() || '/';
-  const sameSite = ['unspecified', 'no_restriction', 'lax', 'strict'].includes(c.sameSite) ? c.sameSite : 'unspecified';
-  const session = !!c.session;
-  const secure = !!c.secure;
-  const httpOnly = !!c.httpOnly;
-
-  if (!name) return { error: '请填写 Cookie 名称' };
-  if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name)) return { error: 'Cookie 名称只能包含 ASCII 字母、数字及令牌符号，不能含空格或分号' };
-  if (/[\r\n\0]/.test(value)) return { error: 'Cookie 值不能包含换行符' };
-  if (value.length > 4096) return { error: 'Cookie 值过长（最多 4096 字符）' };
-  if (!domain) return { error: '请填写 Cookie 域名' };
-  if (!/^\.?[a-z0-9](?:[a-z0-9\-._:]*[a-z0-9])?$/.test(domain) && !net.isIPv6(domain.replace(/^\./, ''))) {
-    return { error: 'Cookie 域名格式无效（不要包含协议、路径或端口）' };
-  }
-  if (domain.startsWith('.') && domain.length < 3) return { error: 'Cookie 域名格式无效' };
-  if (domain.replace(/^\./, '').includes('..')) return { error: 'Cookie 域名格式无效' };
-  if (!cookiePath.startsWith('/')) return { error: 'Cookie 路径必须以 / 开头' };
-  if (sameSite === 'no_restriction' && !secure) return { error: 'SameSite=None 必须同时启用 Secure' };
-  let expirationDate;
-  if (!session) {
-    const exp = Number(c.expirationDate);
-    if (!Number.isFinite(exp) || exp <= Date.now() / 1000 + 1) return { error: '过期时间必须晚于当前时间' };
-    expirationDate = exp;
-  }
-  const details = { url: cookieToUrl({ domain, path: cookiePath, secure }), name, value, domain, path: cookiePath, secure, httpOnly, sameSite };
-  if (!session) details.expirationDate = expirationDate;
-  return { cookie: details };
-}
-
 function currentSiteHost() {
   const tab = tabs.get(activeTabId);
   if (!tab || tab.isNewTab || !isAllowedUrl(tab.url)) return '';
@@ -1167,6 +1111,17 @@ function registerIpc() {
   handle('history:delete', async (id) => ({ ok: vault.remove(String(id || '')) }));
   handle('history:clear', async () => ({ ok: true, cleared: vault.clear() }));
 
+  let transferring = false;
+  handle('cookies:transfer', async (options) => {
+    if (transferring) return { ok: false, error: '正在处理 Cookie 备份' };
+    transferring = true;
+    try {
+      return await transferCookies(win, dialog, session.defaultSession.cookies, options);
+    } finally {
+      transferring = false;
+    }
+  });
+
   handle('cookies:list', async () => {
     const list = await session.defaultSession.cookies.get({});
     const mapped = list.map(normalizeCookie).sort((a, b) => {
@@ -1185,8 +1140,6 @@ function registerIpc() {
     if (validated.error) return { ok: false, error: validated.error };
     const details = validated.cookie;
     const ses = session.defaultSession;
-    // A leading dot means a domain cookie; otherwise host-only.
-    if (!details.domain.startsWith('.')) details.hostOnly = true;
     // cookies.set() resolves without a boolean on modern Electron, so confirm by reading back.
     const confirmSet = async () => {
       try {
@@ -1197,15 +1150,21 @@ function registerIpc() {
     if (original) {
       let oldUrl;
       try { oldUrl = cookieToUrl(original); } catch (err) { return { ok: false, error: err.message }; }
+      const restore = async () => {
+        const previous = { ...original, url: oldUrl };
+        if (original.hostOnly) delete previous.domain;
+        if (original.session) delete previous.expirationDate;
+        try { await ses.cookies.set(previous); } catch (_) {}
+      };
       try { await ses.cookies.remove(oldUrl, original.name); } catch (_) {}
       try {
         await ses.cookies.set(details);
         if (!(await confirmSet())) {
-          try { await ses.cookies.set({ ...original, url: oldUrl, expirationDate: original.session ? undefined : original.expirationDate || undefined }); } catch (_) {}
+          await restore();
           return { ok: false, error: '浏览器拒绝了该 Cookie（请检查域名、前缀与 SameSite 规则）' };
         }
       } catch (err) {
-        try { await ses.cookies.set({ ...original, url: oldUrl, expirationDate: original.session ? undefined : original.expirationDate || undefined }); } catch (_) {}
+        await restore();
         return { ok: false, error: `保存失败：${err.message}` };
       }
     } else {
