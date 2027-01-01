@@ -30,6 +30,14 @@ Get-AuthenticodeSignature -FilePath .\dist\win-unpacked\Veil.exe, .\dist\*-Setup
 
 `npm.cmd test` 运行下文的单元测试和集成测试，包括系统解析、严格 DoH 失败处理和 HTTP、SOCKS5 上游域名传递。在干净的 Windows 测试账户中运行安装程序，确认自定义目录、快捷方式和卸载。按下文的本地身份探针步骤测试两组配置，并用同一测试目录重启核对历史与 Cookie 清理。
 
+## 用 GitHub Actions 生成 Release 附件
+
+合并工作流配置后，可在 **Actions → CI → Run workflow** 手动运行测试和打包。Windows x64 安装程序、便携 ZIP 和 Linux amd64 `.deb` 可在该次运行的 **Artifacts** 下载。
+
+正式发布时，在包含工作流配置的提交上创建并推送与 `package.json` 版本一致的标签，例如 `v1.1.0`。测试通过后，CI 会构建两个平台的软件包，将同一次运行的三个文件附加到该标签的 GitHub Release。若该标签还没有 Release，CI 会创建草稿。到 **Releases** 检查草稿的附件和说明，然后发布。Windows 包默认未签名。
+
+发布后的三个文件可在 Release 页面的 **Assets** 直接下载。需要在文档中引用某个文件时，使用 `/releases/download/<标签>/<文件名>`，链接对应的 Release 附件。
+
 ## 准备 Linux 环境
 
 - Linux x86-64 桌面，或能启动 Chromium 沙箱的图形测试环境。

@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   merge_group:
   workflow_dispatch:
@@ -48,6 +49,7 @@ jobs:
           path: test-results.xml
           if-no-files-found: error
           retention-days: 7
+          overwrite: true
 
   electron:
     runs-on: ubuntu-24.04
@@ -67,3 +69,132 @@ jobs:
           sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libgbm1 libasound2t64
       - name: Run Electron smoke test
         run: xvfb-run -a npm run test:electron -- --no-sandbox
+
+  package:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: [test, electron]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            platform: windows-x64
+          - os: ubuntu-24.04
+            platform: linux-amd64
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Read package version and validate release tag
+        id: version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version v$version"
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - name: Build Windows packages
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          npm run build:win
+          test -s "dist/Veil-Browser-$VERSION-Setup-x64.exe"
+          test -s "dist/Veil-Browser-$VERSION-win-x64.zip"
+      - name: Build Debian package
+        if: runner.os == 'Linux'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          npm exec --yes=false -- install-electron
+          stage=$(mktemp -d)
+          trap 'rm -rf -- "$stage"' EXIT
+          VEIL_STAGE_DIR="$stage" bash scripts/build-deb.sh
+          deb="dist/veil-browser_${VERSION}_amd64.deb"
+          test "$(dpkg-deb -f "$deb" Version)" = "$VERSION"
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+      - name: Upload Windows packages
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: veil-browser-packages-${{ matrix.platform }}
+          path: |
+            dist/Veil-Browser-${{ steps.version.outputs.value }}-Setup-x64.exe
+            dist/Veil-Browser-${{ steps.version.outputs.value }}-win-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+      - name: Upload Debian package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: veil-browser-packages-${{ matrix.platform }}
+          path: dist/veil-browser_${{ steps.version.outputs.value }}_amd64.deb
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: veil-browser-packages-*
+          path: release-assets
+          merge-multiple: true
+      - name: Attach packages to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          assets=(
+            "release-assets/Veil-Browser-$version-Setup-x64.exe"
+            "release-assets/Veil-Browser-$version-win-x64.zip"
+            "release-assets/veil-browser_${version}_amd64.deb"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "::error::Missing or empty release asset $asset"
+              exit 1
+            fi
+          done
+
+          if ! release=$(gh release view "$TAG" --json isDraft,assets); then
+            gh release create "$TAG" --draft --verify-tag --generate-notes "${assets[@]}"
+            exit 0
+          fi
+
+          missing=()
+          for asset in "${assets[@]}"; do
+            if ! jq -e --arg name "${asset##*/}" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .size > 0)' \
+              <<< "$release" >/dev/null; then
+              missing+=("$asset")
+            fi
+          done
+          if (( ${#missing[@]} == 0 )); then
+            exit 0
+          fi
+
+          if [[ $(jq -r .isDraft <<< "$release") == true ]]; then
+            gh release upload "$TAG" --clobber "${missing[@]}"
+          else
+            gh release upload "$TAG" "${missing[@]}"
+          fi
