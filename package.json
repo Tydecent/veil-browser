@@ -1,7 +1,7 @@
 {
   "name": "veil-browser",
   "productName": "Veil Browser",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Veil 隐迹浏览器 — 面向 Windows 和 Linux 的反追踪桌面浏览器",
   "main": "src/main/main.js",
   "private": true,
