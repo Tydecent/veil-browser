@@ -206,3 +206,11 @@ HTML
 项目此前在 Ubuntu 24.04、Xvfb 1440×900、默认身份下记录过一次 [ippure 环境检测](https://ippure.com/claude)结果。页面读到 `America/New_York`、`en-us, en`、`en-US` 和 `getTimezoneOffset() === 300`，20 项中文字体探针未命中。记录的总分为 2/100，其中 2 分来自当时按 UA 推断的 Emoji 项。结果仅代表该次环境与检测规则。
 
 同批记录中，WebRTC 检测页未报告本地或公网候选地址。本地跨站测试中，开启第三方 Cookie 过滤时未发送测试 Cookie，关闭后同一请求带回测试值。
+
+### 构建依赖安全维护
+
+2026-12-31 的 36 个 Dependabot 警报全部来自 `package-lock.json` 中的开发工具传递依赖：`tar` 33 个、`minimatch` 2 个、`semver` 1 个，并非浏览器源码扫描的 36 处问题。即使它们不随运行时发布，构建工具也可能接触从外部下载的依赖及归档，因此不应关闭安全扫描或一律忽略开发依赖。
+
+`electron-builder` 的依赖范围暂未包含全部补丁。`package.json` 中的 `overrides` 仅针对受影响的主版本：tar 7 → ^8.2.4、minimatch 9/10 → ^11.0.33、semver 7 → ^7.8.6；不跨主版本替换其他旧的消费者。版本高于 GitHub 当时给出的最低补丁，因为 npm audit 发现最低补丁之后仍有漏洞。锁文件继续固定实际安装版本。GitHub Actions 会检查全部锁定的 npm 依赖，包括开发工具，全部严重程度均显示，中危及以上阻止 CI 通过；低危告警仍需评估，不会被隐藏或忽略。新警报仍可能由真正的新漏洞触发。
+
+每次更新 electron-builder、node-gyp 或 @electron/universal 后，检查上游是否已支持安全版本；如果已支持，应删除相应临时 override，并重新生成锁文件（`npm install --package-lock-only --ignore-scripts`），执行 `npm ci`、`npm audit`、`npm run check`、`npm test` 和平台打包/冒烟测试后再提交。新警报到来时对照实际锁定版本及依赖路径；只有证实不受影响的警报才适合单独标记误报。

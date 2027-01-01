@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Audit locked dependencies (including development tools)
+        if: runner.os == 'Linux'
+        run: npm audit --audit-level=moderate
       - run: npm ci --omit=dev --ignore-scripts
       - run: npm run check
       - name: Check Bash scripts
